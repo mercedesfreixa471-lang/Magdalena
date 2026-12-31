@@ -8,7 +8,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Extraer ZIP si está en el repositorio
-        run: if [ -f magadesta.zip ]; then unzip -o magadesta.zip -x '.github/*'; fi
+        run: |
+          f=$(ls magadesta-*.zip 2>/dev/null | sort -V | tail -n 1)
+          [ -z "$f" ] && f=magadesta.zip
+          if [ -f "$f" ]; then echo "Usando $f"; unzip -o "$f" -x '.github/*'; fi
+      - name: Preparar firma
+        env:
+          CLAVE: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$CLAVE" ]; then echo "::error::Falta el secreto KEYSTORE_B64"; exit 1; fi
+          echo "$CLAVE" | base64 -d > "$RUNNER_TEMP/magadesta.p12"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/magadesta.p12" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
